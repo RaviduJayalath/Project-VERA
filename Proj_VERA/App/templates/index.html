@@ -1,0 +1,2413 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Vera — Verité Research Assistant</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <style>
+    /* ═══════════════════════════════════════════════════════════════
+   DESIGN TOKENS — extracted from Verité website screenshots
+   Dark mode: deep charcoal bg + crimson accents (footer palette)
+   Light mode: cream/white bg + crimson brand (hero palette)
+═══════════════════════════════════════════════════════════════ */
+
+    :root {
+      /* Verité Brand Constants */
+      --crimson: #8B1A1A;
+      --crimson-md: #A52828;
+      --crimson-lt: #C0392B;
+      --crimson-pale: #F5EAEA;
+      --gold: #C9A84C;
+      --gold-lt: #E8D5A0;
+    }
+
+    /* ── DARK MODE (default — matches footer screenshot) ── */
+    [data-theme="dark"] {
+      --bg-app: #111111;
+      --bg-sidebar: #0D0D0D;
+      --bg-panel: #181818;
+      --bg-card: #202020;
+      --bg-input: #1A1A1A;
+      --bg-bubble-bot: #1E1E1E;
+      --bg-bubble-usr: var(--crimson);
+      --bg-hover: #2A2A2A;
+
+      --border: rgba(255, 255, 255, .07);
+      --border-accent: rgba(139, 26, 26, .5);
+
+      --text-primary: #F0EDE8;
+      --text-secondary: #A0A0A0;
+      --text-muted: #606060;
+      --text-on-crimsn: #FFFFFF;
+
+      --sidebar-text: #D0CCC8;
+      --sidebar-muted: rgba(208, 204, 200, .4);
+
+      --divider: rgba(255, 255, 255, .06);
+      --shadow: 0 4px 24px rgba(0, 0, 0, .5);
+      --shadow-lg: 0 12px 48px rgba(0, 0, 0, .7);
+
+      --scrollbar: rgba(255, 255, 255, .08);
+      --chip-bg: rgba(99, 116, 138, .18);
+      --chip-text: #A8BDD0;
+      --chip-border: rgba(99, 116, 138, .32);
+
+      --topbar-bg: #141414;
+      --input-border: rgba(255, 255, 255, .10);
+      --focus-ring: rgba(99, 116, 138, .3);
+
+      --badge-bg: rgba(99, 116, 138, .15);
+      --badge-text: #94AABF;
+      --badge-border: rgba(99, 116, 138, .28);
+
+      --status-online: #4ADE80;
+      --dot-shadow: rgba(74, 222, 128, .4);
+
+      --drawer-bg: #252525;
+      --drawer-border: rgba(255, 255, 255, .08);
+    }
+
+    /* ── LIGHT MODE (matches hero/fellowship screenshot) ── */
+    [data-theme="light"] {
+      --bg-app: #FAF7F4;
+      --bg-sidebar: #1A0808;
+      --bg-panel: #FFFFFF;
+      --bg-card: #F5F0EE;
+      --bg-input: #F5F0EE;
+      --bg-bubble-bot: #FFFFFF;
+      --bg-bubble-usr: var(--crimson);
+      --bg-hover: #EDE8E6;
+
+      --border: rgba(0, 0, 0, .07);
+      --border-accent: rgba(139, 26, 26, .3);
+
+      --text-primary: #1A1010;
+      --text-secondary: #5A4A4A;
+      --text-muted: #9A8A8A;
+      --text-on-crimsn: #FFFFFF;
+
+      --sidebar-text: #E8D8D8;
+      --sidebar-muted: rgba(232, 216, 216, .45);
+
+      --divider: rgba(0, 0, 0, .06);
+      --shadow: 0 2px 16px rgba(139, 26, 26, .08);
+      --shadow-lg: 0 8px 40px rgba(139, 26, 26, .15);
+
+      --scrollbar: rgba(139, 26, 26, .12);
+      --chip-bg: rgba(74, 106, 138, .10);
+      --chip-text: #3A6080;
+      --chip-border: rgba(74, 106, 138, .25);
+
+      --topbar-bg: #FFFFFF;
+      --input-border: rgba(139, 26, 26, .2);
+      --focus-ring: rgba(139, 26, 26, .15);
+
+      --badge-bg: rgba(74, 106, 138, .1);
+      --badge-text: #3A6080;
+      --badge-border: rgba(74, 106, 138, .22);
+
+      --status-online: #16A34A;
+      --dot-shadow: rgba(22, 163, 74, .3);
+
+      --drawer-bg: #F5F0EE;
+      --drawer-border: rgba(139, 26, 26, .12);
+    }
+
+    /* ── RESET & BASE ── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 14px;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      display: flex;
+      transition: background .3s, color .3s;
+    }
+
+    /* ═══════════════════════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════════════════════ */
+    .sidebar {
+      width: 288px;
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-right: 1px solid var(--divider);
+      position: relative;
+    }
+
+    /* Subtle texture overlay on sidebar */
+    .sidebar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg,
+          rgba(139, 26, 26, .06) 0%,
+          transparent 40%,
+          rgba(0, 0, 0, .15) 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .sidebar>* {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Brand header */
+    .brand {
+      padding: 22px 20px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, .06);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .vr-logo {
+      width: 48px;
+      height: 48px;
+      background: #fff;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, .4);
+      overflow: hidden;
+    }
+
+    .vr-logo svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .brand-titles h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: .95rem;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.2;
+      letter-spacing: .1px;
+    }
+
+    .brand-titles p {
+      font-size: .6rem;
+      color: rgba(255, 255, 255, .38);
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-top: 2px;
+    }
+
+    /* Vera persona card */
+    .vera-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid rgba(255, 255, 255, .08);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .vera-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--crimson-md), var(--crimson));
+      border: 2px solid rgba(255, 255, 255, .2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Playfair Display', serif;
+      font-size: .85rem;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .vera-info h3 {
+      font-size: .78rem;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .vera-info p {
+      font-size: .62rem;
+      color: rgba(255, 255, 255, .42);
+    }
+
+    .vera-status {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--status-online);
+      box-shadow: 0 0 8px var(--dot-shadow);
+      margin-left: auto;
+      flex-shrink: 0;
+      animation: pulse 2.5s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 6px var(--dot-shadow);
+      }
+
+      50% {
+        box-shadow: 0 0 14px var(--dot-shadow);
+      }
+    }
+
+    /* System status */
+    .sys-status {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, .05);
+      font-size: .65rem;
+      color: rgba(255, 255, 255, .35);
+    }
+
+    .sys-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--status-online);
+      flex-shrink: 0;
+    }
+
+    #sysText {
+      color: rgba(255, 255, 255, .45);
+    }
+
+    /* Section labels */
+    .sb-section {
+      padding: 14px 20px 6px;
+      font-size: .58rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.8px;
+      color: rgba(255, 255, 255, .25);
+    }
+
+    /* Knowledge base list */
+    .kb-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 12px 6px;
+    }
+
+    .kb-empty {
+      font-size: .7rem;
+      color: var(--sidebar-muted);
+      padding: 8px;
+      font-style: italic;
+    }
+
+    .kb-doc {
+      padding: 10px 11px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .04);
+      border: 1px solid rgba(255, 255, 255, .06);
+      margin-bottom: 5px;
+      transition: background .15s;
+    }
+
+    .kb-doc:hover {
+      background: rgba(255, 255, 255, .08);
+    }
+
+    .kb-doc-icon {
+      font-size: .8rem;
+      margin-bottom: 3px;
+    }
+
+    .kb-doc-name {
+      font-size: .72rem;
+      color: var(--sidebar-text);
+      font-weight: 500;
+      line-height: 1.35;
+    }
+
+    .kb-doc-meta {
+      font-size: .61rem;
+      color: var(--sidebar-muted);
+      margin-top: 3px;
+    }
+
+    /* Upload zone */
+    .upload-wrap {
+      padding: 0 12px 4px;
+    }
+
+    .upload-zone {
+      border: 1.5px dashed rgba(255, 255, 255, .14);
+      border-radius: 9px;
+      padding: 13px 10px;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      transition: all .2s;
+    }
+
+    .upload-zone:hover {
+      border-color: rgba(201, 168, 76, .45);
+      background: rgba(201, 168, 76, .05);
+    }
+
+    .upload-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-zone .uz-emoji {
+      font-size: 1rem;
+    }
+
+    .upload-zone p {
+      font-size: .63rem;
+      color: rgba(255, 255, 255, .32);
+      margin-top: 4px;
+    }
+
+    .upload-zone p b {
+      color: var(--gold);
+      font-weight: 500;
+    }
+
+    #upMsg {
+      font-size: .65rem;
+      color: rgba(255, 255, 255, .45);
+      padding: 5px 12px;
+      min-height: 18px;
+    }
+
+    .up-bar {
+      height: 2px;
+      background: rgba(255, 255, 255, .08);
+      border-radius: 2px;
+      margin: 0 12px 4px;
+      display: none;
+    }
+
+    .up-bar-fill {
+      height: 100%;
+      background: var(--gold);
+      border-radius: 2px;
+      width: 0;
+      transition: width .3s;
+    }
+
+    /* Bottom sidebar buttons */
+    .sb-bottom {
+      padding: 8px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sb-btn {
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid rgba(255, 255, 255, .09);
+      border-radius: 8px;
+      color: rgba(255, 255, 255, .6);
+      font-size: .72rem;
+      font-family: 'Inter', sans-serif;
+      padding: 9px 12px;
+      cursor: pointer;
+      transition: all .15s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .sb-btn:hover {
+      background: rgba(255, 255, 255, .1);
+      color: #fff;
+    }
+
+    .sb-btn svg {
+      flex-shrink: 0;
+    }
+
+    /* ═══════════════════════════════════════════════════
+   MAIN PANEL
+═══════════════════════════════════════════════════ */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-app);
+      transition: background .3s;
+    }
+
+    /* Topbar */
+    .topbar {
+      background: var(--topbar-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 13px 26px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+      transition: background .3s, border-color .3s;
+    }
+
+    .topbar-info h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: .95rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      transition: color .3s;
+    }
+
+    .topbar-info p {
+      font-size: .63rem;
+      color: var(--text-muted);
+      margin-top: 1px;
+      transition: color .3s;
+    }
+
+    .topbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Chunk badge */
+    .chunk-badge {
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      border: 1px solid var(--badge-border);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: .62rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      transition: all .3s;
+    }
+
+    /* Dark/Light toggle */
+    .theme-toggle {
+      width: 52px;
+      height: 28px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      cursor: pointer;
+      position: relative;
+      transition: all .3s;
+      display: flex;
+      align-items: center;
+      padding: 0 3px;
+    }
+
+    .toggle-track {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5px;
+      pointer-events: none;
+    }
+
+    .toggle-icon {
+      font-size: .7rem;
+      line-height: 1;
+    }
+
+    .toggle-thumb {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--crimson);
+      transition: transform .3s cubic-bezier(.34, 1.56, .64, 1);
+      left: 4px;
+      box-shadow: 0 2px 8px rgba(139, 26, 26, .4);
+    }
+
+    [data-theme="light"] .toggle-thumb {
+      transform: translateX(24px);
+    }
+
+    /* ─── Messages ─── */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      scroll-behavior: smooth;
+    }
+
+    /* Welcome screen */
+    .welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 18px;
+      margin: 16px auto 0;
+      max-width: 580px;
+    }
+
+    .welcome-emblem {
+      width: 72px;
+      height: 72px;
+      background: linear-gradient(135deg, var(--crimson), var(--crimson-md));
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .welcome-emblem::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, .1), transparent);
+    }
+
+    .welcome-emblem span {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #fff;
+      position: relative;
+    }
+
+    .welcome h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      transition: color .3s;
+    }
+
+    .welcome-sub {
+      font-size: .84rem;
+      color: var(--text-secondary);
+      line-height: 1.75;
+      max-width: 440px;
+      transition: color .3s;
+    }
+
+    .welcome-papers {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      max-width: 460px;
+    }
+
+    .paper-tag {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--crimson);
+      border-radius: 8px;
+      padding: 9px 12px;
+      text-align: left;
+      font-size: .74rem;
+      color: var(--text-secondary);
+      transition: all .3s;
+    }
+
+    .paper-tag .pt-year {
+      font-size: .6rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Suggestion chips */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      justify-content: center;
+    }
+
+    .chip {
+      padding: 8px 14px;
+      background: var(--chip-bg);
+      border: 1px solid var(--chip-border);
+      border-radius: 20px;
+      font-size: .73rem;
+      color: var(--chip-text);
+      cursor: pointer;
+      transition: all .15s;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .chip:hover {
+      background: rgba(99, 116, 138, .45);
+      border-color: rgba(99, 116, 138, .7);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    [data-theme="light"] .chip:hover {
+      background: #4A6A8A;
+      border-color: #4A6A8A;
+      color: #fff;
+    }
+
+    /* ─── Message bubbles ─── */
+    .msg {
+      display: flex;
+      gap: 10px;
+      animation: fadeUp .22s ease;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      max-width: 780px;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+      max-width: 640px;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .msg-av {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .67rem;
+      font-weight: 600;
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    .msg.bot .msg-av {
+      background: linear-gradient(135deg, var(--crimson-lt), var(--crimson));
+      color: #fff;
+      font-family: 'Playfair Display', serif;
+      font-size: .78rem;
+    }
+
+    .msg.user .msg-av {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      font-size: .6rem;
+    }
+
+    .msg-body {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .bubble {
+      padding: 12px 16px;
+      line-height: 1.68;
+      font-size: .84rem;
+      word-break: break-word;
+      transition: background .3s, border-color .3s;
+    }
+
+    .msg.bot .bubble {
+      background: var(--bg-bubble-bot);
+      border: 1px solid var(--border);
+      border-radius: 3px 14px 14px 14px;
+      color: var(--text-primary);
+      box-shadow: var(--shadow);
+    }
+
+    .msg.user .bubble {
+      background: var(--crimson);
+      border-radius: 14px 3px 14px 14px;
+      color: #fff;
+    }
+
+    /* Markdown in bubbles */
+    .bubble strong {
+      font-weight: 600;
+    }
+
+    .bubble em {
+      font-style: italic;
+    }
+
+    .bubble code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .77rem;
+      background: rgba(99, 116, 138, .12);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .bubble ul,
+    .bubble ol {
+      padding-left: 18px;
+      margin: 6px 0;
+    }
+
+    .bubble li {
+      margin: 3px 0;
+    }
+
+    .bubble p+p {
+      margin-top: 8px;
+    }
+
+    .bubble h3 {
+      font-size: .88rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    /* Source chips */
+    .src-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 3px;
+    }
+
+    .src-chip {
+      font-size: .61rem;
+      padding: 3px 9px;
+      background: var(--chip-bg);
+      color: var(--chip-text);
+      border: 1px solid var(--chip-border);
+      border-radius: 11px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all .15s;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .src-chip:hover {
+      background: rgba(99, 116, 138, .45);
+      color: #fff;
+      border-color: rgba(99, 116, 138, .6);
+    }
+
+    [data-theme="light"] .src-chip:hover {
+      background: #4A6A8A;
+      color: #fff;
+      border-color: #4A6A8A;
+    }
+
+    .src-chip .sc-pg {
+      opacity: .7;
+    }
+
+    /* Source drawer */
+    .src-drawer {
+      background: var(--drawer-bg);
+      border: 1px solid var(--drawer-border);
+      border-left: 3px solid var(--crimson);
+      border-radius: 8px;
+      padding: 11px 13px;
+      font-size: .73rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      max-width: 680px;
+      margin-top: 3px;
+      animation: fadeUp .15s ease;
+      transition: background .3s;
+    }
+
+    .sd-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 7px;
+    }
+
+    .sd-head strong {
+      color: var(--crimson);
+      font-size: .69rem;
+    }
+
+    .sd-close {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: .7rem;
+      transition: color .15s;
+    }
+
+    .sd-close:hover {
+      color: var(--text-primary);
+    }
+
+    .sd-score {
+      font-size: .6rem;
+      color: var(--text-muted);
+      margin-left: 8px;
+    }
+
+    .sd-excerpt {
+      border-left: 2px solid rgba(99, 116, 138, .35);
+      padding-left: 9px;
+      color: var(--text-secondary);
+      font-style: italic;
+      font-size: .72rem;
+    }
+
+    /* Intent badge */
+    .intent-badge {
+      font-size: .57rem;
+      padding: 2px 8px;
+      border-radius: 9px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      align-self: flex-start;
+    }
+
+    .ib-verite {
+      background: rgba(201, 168, 76, .12);
+      color: var(--gold);
+      border: 1px solid rgba(201, 168, 76, .2);
+    }
+
+    .ib-greeting {
+      background: rgba(74, 222, 128, .1);
+      color: #4ADE80;
+      border: 1px solid rgba(74, 222, 128, .2);
+    }
+
+    .ib-smalltalk {
+      background: rgba(96, 165, 250, .1);
+      color: #60A5FA;
+      border: 1px solid rgba(96, 165, 250, .2);
+    }
+
+    .ib-offtopic {
+      background: rgba(248, 113, 113, .1);
+      color: #F87171;
+      border: 1px solid rgba(248, 113, 113, .2);
+    }
+
+    .ib-borderline {
+      background: rgba(167, 139, 250, .1);
+      color: #A78BFA;
+      border: 1px solid rgba(167, 139, 250, .2);
+    }
+
+    .msg-time {
+      font-size: .58rem;
+      color: var(--text-muted);
+      padding: 0 2px;
+    }
+
+    .msg.user .msg-time {
+      text-align: right;
+    }
+
+    /* Typing indicator */
+    .typing-wrap .bubble {
+      padding: 14px 18px;
+    }
+
+    .typing {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #7A9AB5;
+      opacity: .5;
+      animation: blink 1.3s infinite;
+    }
+
+    .typing span:nth-child(2) {
+      animation-delay: .2s;
+    }
+
+    .typing span:nth-child(3) {
+      animation-delay: .4s;
+    }
+
+    @keyframes blink {
+
+      0%,
+      80%,
+      100% {
+        transform: scale(.7);
+        opacity: .25;
+      }
+
+      40% {
+        transform: scale(1);
+        opacity: .9;
+      }
+    }
+
+    /* ─── Input area ─── */
+    .input-area {
+      padding: 12px 26px 18px;
+      background: var(--topbar-bg);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      transition: background .3s, border-color .3s;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1.5px solid var(--input-border);
+      border-radius: 16px;
+      padding: 8px 8px 8px 16px;
+      transition: all .2s;
+    }
+
+    .input-row:focus-within {
+      border-color: var(--crimson);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    #chatInput {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      font-family: 'Inter', sans-serif;
+      font-size: .85rem;
+      color: var(--text-primary);
+      resize: none;
+      min-height: 24px;
+      max-height: 120px;
+      line-height: 1.55;
+      padding: 4px 0;
+      transition: color .3s;
+    }
+
+    #chatInput::placeholder {
+      color: var(--text-muted);
+    }
+
+    .send-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--crimson);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .18s;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      background: var(--crimson-md);
+      transform: scale(1.07);
+    }
+
+    .send-btn:disabled {
+      background: var(--border);
+      cursor: not-allowed;
+    }
+
+    .send-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .input-hint {
+      font-size: .62rem;
+      color: var(--text-muted);
+      margin-top: 7px;
+      padding: 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: color .3s;
+    }
+
+    .hint-dot {
+      color: #7A9AB5;
+    }
+
+    #intentHint {
+      font-style: italic;
+    }
+
+    /* ─── Scrollbars ─── */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--scrollbar);
+      border-radius: 10px;
+    }
+
+    /* ─── Transitions ─── */
+    .sidebar,
+    .topbar,
+    .main,
+    .bubble,
+    .chip,
+    .kb-doc,
+    .paper-tag,
+    .src-drawer,
+    .drawer-bg {
+      transition: background .3s, border-color .3s, color .3s;
+    }
+
+    /* ═══════════════════════════════════════════════════
+   TAB NAVIGATION
+═══════════════════════════════════════════════════ */
+    .tab-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'Inter', sans-serif;
+      font-size: .78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .18s;
+      position: relative;
+    }
+
+    .tab-btn:hover {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      background: var(--bg-card);
+      border-color: var(--border);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .tab-btn.active svg {
+      stroke: var(--crimson);
+    }
+
+    .tab-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--status-online);
+      display: none;
+      margin-left: 2px;
+    }
+
+    .tab-dot.visible {
+      display: inline-block;
+    }
+
+    /* ═══════════════════════════════════════════════════
+   PAGE CONTAINERS
+═══════════════════════════════════════════════════ */
+    .page {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .page.hidden {
+      display: none;
+    }
+
+    /* ═══════════════════════════════════════════════════
+   HOME PAGE
+═══════════════════════════════════════════════════ */
+    .home-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 32px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* Hero */
+    .home-hero {
+      background: linear-gradient(135deg, var(--crimson) 0%, var(--crimson-dk, #5E1010) 100%);
+      border-radius: 16px;
+      padding: 36px 36px 32px;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .home-hero::before {
+      content: '';
+      position: absolute;
+      top: -40px;
+      right: -40px;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .05);
+    }
+
+    .home-hero::after {
+      content: '';
+      position: absolute;
+      bottom: -60px;
+      right: 80px;
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .04);
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, .15);
+      border: 1px solid rgba(255, 255, 255, .25);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: .65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: 14px;
+    }
+
+    .hero-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 10px;
+      position: relative;
+    }
+
+    .hero-dot {
+      color: rgba(255, 255, 255, .5);
+    }
+
+    .hero-sub {
+      font-size: .84rem;
+      line-height: 1.65;
+      color: rgba(255, 255, 255, .75);
+      margin-bottom: 18px;
+      max-width: 560px;
+      position: relative;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 22px;
+      position: relative;
+    }
+
+    .hm-pill {
+      background: rgba(255, 255, 255, .12);
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 20px;
+      padding: 4px 11px;
+      font-size: .67rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hm-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ADE80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, .6);
+      display: inline-block;
+    }
+
+    .hero-cta {
+      background: #fff;
+      color: var(--crimson);
+      border: none;
+      border-radius: 9px;
+      padding: 11px 22px;
+      font-size: .84rem;
+      font-weight: 700;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all .18s;
+      position: relative;
+      letter-spacing: .2px;
+    }
+
+    .hero-cta:hover {
+      background: rgba(255, 255, 255, .9);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, .2);
+    }
+
+    /* Section wrapper */
+    .home-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hs-label {
+      font-size: .62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.8px;
+      color: var(--text-muted);
+      padding-left: 2px;
+    }
+
+    .hs-card {
+      background: var(--bg-bubble-bot);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      transition: background .3s, border-color .3s;
+    }
+
+    /* About card */
+    .hs-about {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .hs-about-logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: var(--shadow);
+    }
+
+    .hs-about-logo svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hs-about-text h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .hs-about-text p {
+      font-size: .81rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      margin-bottom: 10px;
+    }
+
+    .hs-domains {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .hsd {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 2px solid var(--crimson);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: .71rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .hs-addr {
+      font-size: .7rem !important;
+      color: var(--text-muted) !important;
+      margin-bottom: 0 !important;
+    }
+
+    /* Publication cards grid */
+    .hs-grid3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .hs-pub-card {
+      background: var(--bg-bubble-bot);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--crimson);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: background .3s, border-color .3s, transform .18s;
+    }
+
+    .hs-pub-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow);
+    }
+
+    .hsp-icon {
+      font-size: 1.3rem;
+    }
+
+    .hsp-year {
+      font-size: .62rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .hsp-title {
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.4;
+    }
+
+    .hsp-desc {
+      font-size: .74rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      flex: 1;
+    }
+
+    .hsp-tag {
+      font-size: .61rem;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      display: inline-block;
+      margin-top: 4px;
+    }
+
+    /* Feature grid */
+    .feat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px 24px;
+    }
+
+    .feat-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .feat-icon {
+      font-size: 1.1rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .feat-title {
+      font-size: .82rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .feat-desc {
+      font-size: .75rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    /* Steps */
+    .steps {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .step {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      padding: 4px 0;
+    }
+
+    .step-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--crimson);
+      color: #fff;
+      font-size: .78rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .step-title {
+      font-size: .84rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .step-desc {
+      font-size: .76rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .step-divider {
+      height: 20px;
+      width: 1px;
+      background: var(--border);
+      margin-left: 17px;
+    }
+
+    /* Message types table */
+    .msg-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .msg-table th {
+      font-size: .67rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--text-muted);
+      text-align: left;
+      padding: 6px 10px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .msg-table td {
+      font-size: .78rem;
+      color: var(--text-secondary);
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.55;
+    }
+
+    .msg-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .msg-table tr:hover td {
+      background: var(--bg-card);
+    }
+
+    .mt-tag {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 9px;
+      font-size: .64rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .mt-greet {
+      background: rgba(74, 222, 128, .1);
+      color: #4ADE80;
+      border: 1px solid rgba(74, 222, 128, .2);
+    }
+
+    .mt-research {
+      background: rgba(99, 116, 138, .15);
+      color: #94AABF;
+      border: 1px solid rgba(99, 116, 138, .25);
+    }
+
+    .mt-followup {
+      background: rgba(96, 165, 250, .1);
+      color: #60A5FA;
+      border: 1px solid rgba(96, 165, 250, .2);
+    }
+
+    .mt-border {
+      background: rgba(167, 139, 250, .1);
+      color: #A78BFA;
+      border: 1px solid rgba(167, 139, 250, .2);
+    }
+
+    .mt-off {
+      background: rgba(248, 113, 113, .1);
+      color: #F87171;
+      border: 1px solid rgba(248, 113, 113, .2);
+    }
+
+    /* Home footer */
+    .home-footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding-top: 8px;
+    }
+
+    .home-footer .hero-cta {
+      background: var(--crimson);
+      color: #fff;
+    }
+
+    .home-footer .hero-cta:hover {
+      background: var(--crimson-md);
+    }
+
+    .home-footer p {
+      font-size: .71rem;
+      color: var(--text-muted);
+    }
+
+    .home-footer a {
+      color: var(--text-secondary);
+      text-decoration: underline;
+    }
+
+    .home-footer a:hover {
+      color: var(--text-primary);
+    }
+
+    /* ── Chat page wrapper ── */
+    #pageChat {
+      flex-direction: column;
+      overflow: hidden;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ══════════════════ SIDEBAR ══════════════════ -->
+  <aside class="sidebar">
+    <!-- Brand -->
+    <div class="brand">
+      <div class="brand-row">
+        <div class="vr-logo">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="48" height="48" fill="#8B1A1A" />
+            <rect x="2" y="2" width="20" height="44" fill="white" />
+            <rect x="26" y="2" width="20" height="44" fill="white" />
+            <rect x="6" y="6" width="12" height="36" fill="#8B1A1A" />
+            <rect x="30" y="6" width="12" height="36" fill="#8B1A1A" />
+            <text x="7" y="34" font-family="Georgia,serif" font-size="18" font-weight="900" fill="white">V</text>
+            <text x="31" y="34" font-family="Georgia,serif" font-size="18" font-weight="900" fill="white">R</text>
+          </svg>
+        </div>
+        <div class="brand-titles">
+          <h1>Verité Research</h1>
+          <p>Strategic Analysis for Asia</p>
+        </div>
+      </div>
+      <div class="vera-pill">
+        <div class="vera-avatar">V</div>
+        <div class="vera-info">
+          <h3>Vera</h3>
+          <p>AI Research Assistant</p>
+        </div>
+        <div class="vera-status" id="veraDot"></div>
+      </div>
+    </div>
+
+    <!-- System status -->
+    <div class="sys-status">
+      <div class="sys-dot"></div>
+      <span id="sysText">Connecting…</span>
+    </div>
+
+    <!-- Knowledge base -->
+    <div class="sb-section">Knowledge Base</div>
+    <div class="kb-wrap" id="kbList">
+      <div class="kb-empty">Loading documents…</div>
+    </div>
+
+    <!-- Upload -->
+    <div class="sb-section">Add Publication</div>
+    <div class="upload-wrap">
+      <div class="upload-zone">
+        <input type="file" id="pdfInput" accept=".pdf" onchange="handleUpload(this)" />
+        <div class="uz-emoji">📄</div>
+        <p><b>Drop PDF</b> or click to upload</p>
+      </div>
+    </div>
+    <div class="up-bar" id="upBar">
+      <div class="up-bar-fill" id="upFill"></div>
+    </div>
+    <div id="upMsg"></div>
+
+    <!-- Bottom buttons -->
+    <div class="sb-bottom">
+      <button class="sb-btn" onclick="newChat()">
+        <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round">
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+        New Conversation
+      </button>
+    </div>
+  </aside>
+
+  <!-- ══════════════════ MAIN ══════════════════ -->
+  <main class="main">
+
+    <!-- Topbar with tabs -->
+    <div class="topbar">
+      <div class="tab-nav">
+        <button class="tab-btn active" id="tabHome" onclick="switchTab('home')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <polyline points="9 22 9 12 15 12 15 22" />
+          </svg>
+          Home
+        </button>
+        <button class="tab-btn" id="tabChat" onclick="switchTab('chat')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          Vera Chat
+          <span class="tab-dot" id="tabChatDot"></span>
+        </button>
+      </div>
+      <div class="topbar-right">
+        <div class="chunk-badge" id="chunkBadge">— chunks</div>
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode" aria-label="Toggle theme">
+          <div class="toggle-track">
+            <span class="toggle-icon">🌙</span>
+            <span class="toggle-icon">☀️</span>
+          </div>
+          <div class="toggle-thumb"></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- ══ HOME PAGE ══ -->
+    <div class="page" id="pageHome">
+      <div class="home-scroll">
+
+        <!-- Hero banner -->
+        <div class="home-hero">
+          <div class="hero-badge">AI Research Assistant</div>
+          <h1 class="hero-title">Vera <span class="hero-dot">·</span> Verité Research</h1>
+          <p class="hero-sub">Intelligent access to Verité Research publications, powered by<br>Google Gemini 2.0 ·
+            ChromaDB vector search · Session memory</p>
+          <div class="hero-meta">
+            <span class="hm-pill" id="heroStatus">
+              <span class="hm-dot"></span> System Online
+            </span>
+            <span class="hm-pill">Gemini 2.0 Flash</span>
+            <span class="hm-pill">ChromaDB</span>
+            <span class="hm-pill" id="heroPillChunks">— chunks indexed</span>
+          </div>
+          <button class="hero-cta" onclick="switchTab('chat')">
+            Open Vera Chat →
+          </button>
+        </div>
+
+        <!-- About Verité -->
+        <section class="home-section">
+          <div class="hs-label">About the Organisation</div>
+          <div class="hs-card hs-about">
+            <div class="hs-about-logo">
+              <svg viewBox="0 0 48 48" fill="none">
+                <rect width="48" height="48" fill="#8B1A1A" />
+                <rect x="2" y="2" width="20" height="44" fill="white" />
+                <rect x="26" y="2" width="20" height="44" fill="white" />
+                <rect x="6" y="6" width="12" height="36" fill="#8B1A1A" />
+                <rect x="30" y="6" width="12" height="36" fill="#8B1A1A" /><text x="7" y="34"
+                  font-family="Georgia,serif" font-size="18" font-weight="900" fill="white">V</text><text x="31" y="34"
+                  font-family="Georgia,serif" font-size="18" font-weight="900" fill="white">R</text>
+              </svg>
+            </div>
+            <div class="hs-about-text">
+              <h3>Verité Research Pvt. Ltd</h3>
+              <p>Verité Research is an independent think tank based in Colombo, Sri Lanka, providing <strong>strategic
+                  analysis and advice</strong> to governments, organisations, and the private sector across Asia.
+                Founded in 2010, the organisation conducts rigorous, evidence-based research across four core
+                disciplines.</p>
+              <div class="hs-domains">
+                <span class="hsd">Economics</span>
+                <span class="hsd">Politics</span>
+                <span class="hsd">Media</span>
+                <span class="hsd">Law &amp; Governance</span>
+              </div>
+              <p class="hs-addr">165/1 Park Road, Colombo 00500, Sri Lanka · <em>reception@veriteresearch.org</em></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Knowledge base -->
+        <section class="home-section">
+          <div class="hs-label">Loaded Publications</div>
+          <div class="hs-grid3">
+            <div class="hs-pub-card">
+              <div class="hsp-icon"></div>
+              <div class="hsp-year">2023 · 106 pages</div>
+              <div class="hsp-title">Proactive Disclosure under the RTI Act in Sri Lanka</div>
+              <p class="hsp-desc">Ranks public authorities on their compliance with proactive disclosure obligations
+                under the Right to Information Act. Provides a methodology for measuring transparency across government
+                institutions.</p>
+              <div class="hsp-tag">RTI · Transparency · Governance</div>
+            </div>
+            <div class="hs-pub-card">
+              <div class="hsp-icon"></div>
+              <div class="hsp-year">Feb 2022 · 40 pages</div>
+              <div class="hsp-title">Patterns &amp; Risks of Religious Violence Against Christians</div>
+              <p class="hsp-desc">Documents and analyses incidents of religious violence against Christian communities
+                in Sri Lanka between October 2020 and October 2021, identifying patterns, perpetrators, and risk
+                factors.</p>
+              <div class="hsp-tag">Religious Violence · Human Rights · Law</div>
+            </div>
+            <div class="hs-pub-card">
+              <div class="hsp-icon"></div>
+              <div class="hsp-year">Jul 2022 · 66 pages</div>
+              <div class="hsp-title">Gender-Responsive Budgeting: Evaluating Key Performance Indicators</div>
+              <p class="hsp-desc">Evaluates Sri Lanka's gender-responsive budgeting framework, examining whether KPIs in
+                government budgets effectively measure gender outcomes and close equity gaps in public spending.</p>
+              <div class="hsp-tag">Gender · Budget · KPIs · Economics</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Vera features -->
+        <section class="home-section">
+          <div class="hs-label">What Vera Can Do</div>
+          <div class="hs-card">
+            <div class="feat-grid">
+              <div class="feat-item">
+                <div class="feat-icon"></div>
+                <div>
+                  <div class="feat-title">Hybrid Vector Search</div>
+                  <div class="feat-desc">Combines semantic similarity (ChromaDB + Gemini embeddings) with keyword
+                    matching for precise retrieval from all three publications.</div>
+                </div>
+              </div>
+              <div class="feat-item">
+                <div class="feat-icon"></div>
+                <div>
+                  <div class="feat-title">Source Citations with Page Numbers</div>
+                  <div class="feat-desc">Every answer includes the document name and page number. Click any citation
+                    chip to read the exact retrieved passage.</div>
+                </div>
+              </div>
+              <div class="feat-item">
+                <div class="feat-icon"></div>
+                <div>
+                  <div class="feat-title">Session Memory</div>
+                  <div class="feat-desc">Vera remembers the last 10 turns of conversation, allowing natural follow-up
+                    questions like "Can you expand on that?" or "What else does the report say?"</div>
+                </div>
+              </div>
+              <div class="feat-item">
+                <div class="feat-icon"></div>
+                <div>
+                  <div class="feat-title">Smart Intent Detection</div>
+                  <div class="feat-desc">Handles greetings naturally, searches documents for research questions,
+                    gracefully declines off-topic queries, and bridges borderline domain questions.</div>
+                </div>
+              </div>
+              <div class="feat-item">
+                <div class="feat-icon"></div>
+                <div>
+                  <div class="feat-title">Upload New Publications</div>
+                  <div class="feat-desc">Add any Verité Research PDF via the sidebar. The document is extracted,
+                    chunked, and embedded into ChromaDB automatically.</div>
+                </div>
+              </div>
+              <div class="feat-item">
+                <div class="feat-icon"></div>
+                <div>
+                  <div class="feat-title">Dark &amp; Light Mode</div>
+                  <div class="feat-desc">Switch between dark (Verité footer palette) and light (hero palette) themes.
+                    Your preference is saved across sessions.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- How to use -->
+        <section class="home-section">
+          <div class="hs-label">How to Use Vera</div>
+          <div class="hs-card">
+            <div class="steps">
+              <div class="step">
+                <div class="step-num">01</div>
+                <div class="step-body">
+                  <div class="step-title">Open the Chat tab</div>
+                  <div class="step-desc">Click <strong>Vera Chat</strong> in the top navigation or the button below. The
+                    chat interface will load with suggestion chips to get you started quickly.</div>
+                </div>
+              </div>
+              <div class="step-divider"></div>
+              <div class="step">
+                <div class="step-num">02</div>
+                <div class="step-body">
+                  <div class="step-title">Ask a research question</div>
+                  <div class="step-desc">Type any question related to the three loaded publications — RTI compliance,
+                    religious violence data, or gender budget KPIs. Vera searches the knowledge base and answers with
+                    citations.</div>
+                </div>
+              </div>
+              <div class="step-divider"></div>
+              <div class="step">
+                <div class="step-num">03</div>
+                <div class="step-body">
+                  <div class="step-title">Click citation chips to verify</div>
+                  <div class="step-desc">After each answer, blue chips show the source document and page. Click any chip
+                    to open the source excerpt drawer and read the exact passage Vera used.</div>
+                </div>
+              </div>
+              <div class="step-divider"></div>
+              <div class="step">
+                <div class="step-num">04</div>
+                <div class="step-body">
+                  <div class="step-title">Ask follow-up questions</div>
+                  <div class="step-desc">Vera remembers your conversation. Ask "What else does it say?" or "Can you
+                    compare that to the other report?" — no need to repeat context.</div>
+                </div>
+              </div>
+              <div class="step-divider"></div>
+              <div class="step">
+                <div class="step-num">05</div>
+                <div class="step-body">
+                  <div class="step-title">Upload additional PDFs</div>
+                  <div class="step-desc">Use the <strong>Add Publication</strong> panel in the sidebar to upload any new
+                    Verité Research PDF. It will be indexed and available immediately in the same session.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Message types reference -->
+        <section class="home-section">
+          <div class="hs-label">Message Types Vera Handles</div>
+          <div class="hs-card">
+            <table class="msg-table">
+              <thead>
+                <tr>
+                  <th>Message Type</th>
+                  <th>Example</th>
+                  <th>What Vera Does</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="mt-tag mt-greet">Greeting</span></td>
+                  <td>"Hi!" / "Hello Vera"</td>
+                  <td>Responds warmly and introduces herself — no document search triggered</td>
+                </tr>
+                <tr>
+                  <td><span class="mt-tag mt-research">Research question</span></td>
+                  <td>"What does the RTI report say about public authorities?"</td>
+                  <td>Searches ChromaDB, returns answer with page citations</td>
+                </tr>
+                <tr>
+                  <td><span class="mt-tag mt-followup">Follow-up</span></td>
+                  <td>"Can you say more about that?"</td>
+                  <td>Uses conversation history for context, no repeat needed</td>
+                </tr>
+                <tr>
+                  <td><span class="mt-tag mt-border">Borderline</span></td>
+                  <td>"What is forced labour?" / "What is RTI?"</td>
+                  <td>Brief general framing, then pivots to Verité's research findings</td>
+                </tr>
+                <tr>
+                  <td><span class="mt-tag mt-off">Out of scope</span></td>
+                  <td>"Who is Virat Kohli?"</td>
+                  <td>Politely declines and redirects to research topics</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="home-footer">
+          <button class="hero-cta" onclick="switchTab('chat')">Start Chatting with Vera →</button>
+          <p>Verité Research Pvt. Ltd · Colombo, Sri Lanka · <a href="https://www.veriteresearch.org"
+              target="_blank">veriteresearch.org</a></p>
+        </div>
+
+      </div><!-- /home-scroll -->
+    </div><!-- /pageHome -->
+
+    <!-- ══ CHAT PAGE ══ -->
+    <div class="page hidden" id="pageChat">
+      <div class="messages" id="messages">
+        <div class="welcome" id="welcomeScreen">
+          <div class="welcome-emblem"><span>VR</span></div>
+          <h2>Hello, I'm Vera</h2>
+          <p class="welcome-sub">I'm your guide to Verité Research publications. Ask me about the three papers in my
+            knowledge base below, or anything related to RTI transparency, religious violence patterns, or
+            gender-responsive budgeting in Sri Lanka.</p>
+
+          <div class="welcome-papers">
+            <div class="paper-tag">
+              <span></span>
+              <div>
+                <div>Proactive Disclosure under the RTI Act in Sri Lanka</div>
+                <div class="pt-year">Verité Research · 2023 · 106 pages</div>
+              </div>
+            </div>
+            <div class="paper-tag">
+              <span></span>
+              <div>
+                <div>Patterns & Risks of Religious Violence Against Christians</div>
+                <div class="pt-year">Verité Research · Feb 2022 · 40 pages</div>
+              </div>
+            </div>
+            <div class="paper-tag">
+              <span></span>
+              <div>
+                <div>Gender-Responsive Budgeting: Evaluating Key Performance Indicators</div>
+                <div class="pt-year">Verité Research · Jul 2022 · 66 pages</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chips">
+            <div class="chip" onclick="sendChip(this)">What is proactive disclosure under RTI?</div>
+            <div class="chip" onclick="sendChip(this)">Patterns of religious violence against Christians</div>
+            <div class="chip" onclick="sendChip(this)">How is gender-responsive budgeting evaluated?</div>
+            <div class="chip" onclick="sendChip(this)">Which public authorities ranked highest for transparency?</div>
+            <div class="chip" onclick="sendChip(this)">What KPIs are used in the gender budget report?</div>
+          </div>
+        </div>
+      </div><!-- /messages -->
+
+      <!-- Input -->
+      <div class="input-area">
+        <div class="input-row">
+          <textarea id="chatInput" rows="1" placeholder="Ask Vera about Verité Research publications…"
+            onkeydown="handleKey(event)" oninput="autoResize(this)">
+      </textarea>
+          <button class="send-btn" id="sendBtn" onclick="doChat()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13" />
+              <polygon points="22 2 15 22 11 13 2 9 22 2" />
+            </svg>
+          </button>
+        </div>
+        <div class="input-hint">
+          <span class="hint-dot">●</span> Vera cites page numbers from Verité publications
+          <span class="hint-dot">●</span> Session memory enabled
+          <span id="intentHint"></span>
+        </div>
+      </div><!-- /input-area -->
+    </div><!-- /pageChat -->
+  </main>
+
+  <script>
+    /* ══════════════════════════════════════════════
+       TAB SWITCHING
+    ══════════════════════════════════════════════ */
+    function switchTab(tab) {
+      const home = document.getElementById('pageHome');
+      const chat = document.getElementById('pageChat');
+      const tHome = document.getElementById('tabHome');
+      const tChat = document.getElementById('tabChat');
+      if (tab === 'home') {
+        home.classList.remove('hidden');
+        chat.classList.add('hidden');
+        tHome.classList.add('active');
+        tChat.classList.remove('active');
+      } else {
+        home.classList.add('hidden');
+        chat.classList.remove('hidden');
+        tChat.classList.add('active');
+        tHome.classList.remove('active');
+        document.getElementById('tabChatDot').classList.remove('visible');
+        setTimeout(() => document.getElementById('chatInput').focus(), 50);
+      }
+    }
+
+    /* ══════════════════════════════════════════════
+       THEME
+    ══════════════════════════════════════════════ */
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.getAttribute('data-theme') === 'dark';
+      html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      localStorage.setItem('vera-theme', isDark ? 'light' : 'dark');
+    }
+    // Restore saved theme
+    (function () {
+      const saved = localStorage.getItem('vera-theme');
+      if (saved) document.documentElement.setAttribute('data-theme', saved);
+    })();
+
+    /* ══════════════════════════════════════════════
+       STARTUP
+    ══════════════════════════════════════════════ */
+    async function loadStatus() {
+      try {
+        const d = await fetch('/api/status').then(r => r.json());
+        const dot = document.getElementById('veraDot');
+        const sys = document.getElementById('sysText');
+        const badge = document.getElementById('chunkBadge');
+        const heroP = document.getElementById('heroPillChunks');
+        if (d.api_ready) {
+          sys.textContent = `Ready · ${d.model}`;
+          dot.style.background = 'var(--status-online)';
+        } else {
+          sys.textContent = '⚠ API key missing';
+          dot.style.background = '#F87171';
+        }
+        badge.textContent = `${d.chunks} chunks`;
+        if (heroP) heroP.textContent = `${d.chunks} chunks indexed`;
+      } catch (e) {
+        document.getElementById('sysText').textContent = 'Cannot connect';
+      }
+    }
+
+    async function loadDocs() {
+      try {
+        const d = await fetch('/api/docs').then(r => r.json());
+        const el = document.getElementById('kbList');
+        if (!d.docs || d.docs.length === 0) {
+          el.innerHTML = '<div class="kb-empty">No documents indexed yet</div>';
+          return;
+        }
+        const icons = { proactive_disclosure: '', religious_violence: '', gender_budgeting: '' };
+        el.innerHTML = d.docs.map(doc => {
+          const ico = Object.keys(icons).find(k => doc.name.toLowerCase().includes(k.split('_')[0]));
+          const icon = ico ? icons[ico] : '';
+          return `<div class="kb-doc">
+        <div class="kb-doc-icon">${icon}</div>
+        <div class="kb-doc-name">${esc(doc.name)}</div>
+        <div class="kb-doc-meta">${doc.chunks} chunks indexed</div>
+      </div>`;
+        }).join('');
+        document.getElementById('chunkBadge').textContent = `${d.total} chunks`;
+      } catch (e) { }
+    }
+
+    /* ══════════════════════════════════════════════
+       UPLOAD
+    ══════════════════════════════════════════════ */
+    async function handleUpload(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const msg = document.getElementById('upMsg');
+      const bar = document.getElementById('upBar');
+      const fill = document.getElementById('upFill');
+      msg.textContent = ' Uploading & indexing…';
+      bar.style.display = 'block';
+      fill.style.width = '25%';
+
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('doc_name', file.name.replace(/\.pdf$/i, '').replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()));
+
+      try {
+        fill.style.width = '60%';
+        const d = await fetch('/api/ingest', { method: 'POST', body: fd }).then(r => r.json());
+        fill.style.width = '100%';
+        setTimeout(() => { bar.style.display = 'none'; fill.style.width = '0'; }, 600);
+        if (d.error) { msg.textContent = '✗ ' + d.error; }
+        else { msg.textContent = `✓ ${d.doc_name} · ${d.chunks} chunks`; await loadDocs(); await loadStatus(); }
+      } catch (e) {
+        msg.textContent = '✗ ' + e.message;
+        bar.style.display = 'none';
+      }
+      input.value = '';
+      setTimeout(() => msg.textContent = '', 7000);
+    }
+
+    /* ══════════════════════════════════════════════
+       CHAT
+    ══════════════════════════════════════════════ */
+    function handleKey(e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doChat(); }
+    }
+
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+    }
+
+    function sendChip(el) {
+      document.getElementById('chatInput').value = el.textContent.trim();
+      doChat();
+    }
+
+    async function doChat() {
+      const inp = document.getElementById('chatInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = ''; inp.style.height = 'auto';
+
+      const ws = document.getElementById('welcomeScreen');
+      if (ws) ws.remove();
+
+      addMsg('user', text);
+      // Switch to chat tab if on home
+      const onHome = !document.getElementById('pageHome').classList.contains('hidden');
+      if (onHome) switchTab('chat');
+      const typing = addTyping();
+      document.getElementById('sendBtn').disabled = true;
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text }),
+        });
+        if (!res.ok) throw new Error(`Server error ${res.status}`);
+        const d = await res.json();
+        typing.remove();
+        document.getElementById('sendBtn').disabled = false;
+
+        if (d.error) { addMsg('bot', '⚠ ' + d.error, [], '', [], []); return; }
+
+        const intentMap = {
+          verite: ' Searching publications', greeting: ' Greeting',
+          smalltalk: ' Small talk', offtopic: ' Out of scope',
+          borderline: ' In-domain context'
+        };
+        const ih = document.getElementById('intentHint');
+        ih.textContent = intentMap[d.intent] || '';
+        setTimeout(() => ih.textContent = '', 5000);
+
+        addMsg('bot', d.reply, d.chunks || [], d.intent, d.sources || []);
+      } catch (e) {
+        typing.remove();
+        document.getElementById('sendBtn').disabled = false;
+        let msg = e.message;
+        if (msg.includes('fetch')) msg = 'Cannot reach server. Make sure app.py is running on port 5000.';
+        addMsg('bot', msg, [], 'error', []);
+      }
+    }
+
+    /* ══════════════════════════════════════════════
+       MESSAGE RENDERING
+    ══════════════════════════════════════════════ */
+    function addMsg(role, text, chunks = [], intent = '', sources = []) {
+      const msgs = document.getElementById('messages');
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const wrap = document.createElement('div');
+      wrap.className = `msg ${role}`;
+
+      const av = role === 'bot'
+        ? '<div class="msg-av">V</div>'
+        : '<div class="msg-av">You</div>';
+
+      const ib = (role === 'bot' && intent && intent !== 'error')
+        ? `<span class="intent-badge ib-${intent}">${intent.replace('_', ' ')}</span>`
+        : '';
+
+      // Unique source chips (by doc+page)
+      let srcHtml = '';
+      if (sources && sources.length) {
+        const seen = new Set();
+        const cData = chunks; // parallel array
+        const chips = sources
+          .filter(s => { const k = `${s.doc}::${s.page}`; if (seen.has(k)) return false; seen.add(k); return true; })
+          .map((s, i) => {
+            const chunkJson = JSON.stringify(cData[i] || {}).replace(/"/g, '&quot;');
+            const shortName = s.doc.length > 40 ? s.doc.slice(0, 40) + '…' : s.doc;
+            return `<span class="src-chip" onclick="toggleDrawer(this,'${esc(s.doc)}',${s.page},${s.score.toFixed(3)},${chunkJson})">
+           ${esc(shortName)} <span class="sc-pg">· p.${s.page}</span>
+        </span>`;
+          }).join('');
+        if (chips) srcHtml = `<div class="src-chips">${chips}</div>`;
+      }
+
+      wrap.innerHTML = `${av}
+    <div class="msg-body">
+      ${ib}
+      <div class="bubble">${role === 'bot' ? renderMd(text) : esc(text)}</div>
+      ${srcHtml}
+      <div class="msg-time">${now}</div>
+    </div>`;
+
+      msgs.appendChild(wrap);
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    function toggleDrawer(chip, docName, page, score, chunkObj) {
+      // Close any open drawer first
+      document.querySelectorAll('.src-drawer').forEach(d => d.remove());
+
+      const msgBody = chip.closest('.msg-body');
+      const excerpt = chunkObj && chunkObj.text
+        ? chunkObj.text.slice(0, 380) + (chunkObj.text.length > 380 ? '…' : '')
+        : 'No excerpt available.';
+
+      const drawer = document.createElement('div');
+      drawer.className = 'src-drawer';
+      drawer.innerHTML = `
+    <div class="sd-head">
+      <div>
+        <strong> ${esc(docName)}</strong>
+        <span class="sd-score">Page ${page} · score ${score}</span>
+      </div>
+      <button class="sd-close" onclick="this.closest('.src-drawer').remove()">✕ close</button>
+    </div>
+    <div class="sd-excerpt">${esc(excerpt)}</div>`;
+      msgBody.appendChild(drawer);
+    }
+
+    function addTyping() {
+      const msgs = document.getElementById('messages');
+      const div = document.createElement('div');
+      div.className = 'msg bot typing-wrap';
+      div.innerHTML = `<div class="msg-av">V</div>
+    <div class="msg-body">
+      <div class="bubble">
+        <div class="typing"><span></span><span></span><span></span></div>
+      </div>
+    </div>`;
+      msgs.appendChild(div);
+      msgs.scrollTop = msgs.scrollHeight;
+      return div;
+    }
+
+    async function newChat() {
+      await fetch('/api/clear', { method: 'POST' });
+      const msgs = document.getElementById('messages');
+      msgs.innerHTML = `<div class="welcome" id="welcomeScreen">
+    <div class="welcome-emblem"><span>VR</span></div>
+    <h2>Hello, I'm Vera</h2>
+    <p class="welcome-sub">New conversation started. Ask me anything about the three Verité Research publications in my knowledge base.</p>
+    <div class="chips">
+      <div class="chip" onclick="sendChip(this)">What is proactive disclosure under RTI?</div>
+      <div class="chip" onclick="sendChip(this)">Patterns of religious violence against Christians</div>
+      <div class="chip" onclick="sendChip(this)">How is gender-responsive budgeting evaluated?</div>
+      <div class="chip" onclick="sendChip(this)">Which public authorities ranked highest?</div>
+      <div class="chip" onclick="sendChip(this)">What KPIs are used in gender budget?</div>
+    </div>
+  </div>`;
+      document.getElementById('intentHint').textContent = '';
+    }
+
+    /* ══════════════════════════════════════════════
+       MARKDOWN RENDERER
+    ══════════════════════════════════════════════ */
+    function renderMd(raw) {
+      let t = esc(raw);
+      // Bold, italic, code
+      t = t.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+      t = t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      t = t.replace(/\*(.+?)\*/g, '<em>$1</em>');
+      t = t.replace(/`([^`]+)`/g, '<code>$1</code>');
+      // Headers
+      t = t.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+      t = t.replace(/^## (.+)$/gm, '<strong style="font-size:1em;display:block;margin-bottom:4px">$1</strong>');
+      t = t.replace(/^# (.+)$/gm, '<strong style="font-size:1.05em;display:block;margin-bottom:4px">$1</strong>');
+      // Bullet lists
+      t = t.replace(/^\s*[-•]\s+(.+)$/gm, '<li>$1</li>');
+      t = t.replace(/(<li>[\s\S]*?<\/li>)/g, m => `<ul>${m}</ul>`);
+      // Paragraphs
+      t = t.replace(/\n\n+/g, '</p><p style="margin-top:8px">');
+      t = t.replace(/\n/g, '<br/>');
+      return `<p>${t}</p>`;
+    }
+
+    function esc(s) {
+      return String(s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    /* ══════════════════════════════════════════════
+       INIT
+    ══════════════════════════════════════════════ */
+    loadStatus();
+    loadDocs();
+    document.getElementById('chatInput').focus();
+  </script>
+</body>
+
+</html>
